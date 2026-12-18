@@ -1,0 +1,14 @@
+services:
+  api:
+    build: ./apps/api
+    env_file: [.env]
+    environment:
+      CORS_ORIGINS: http://localhost:3000
+    ports: ["4000:4000"]
+  web:
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api
+    ports: ["3000:3000"]
+    depends_on: [api]

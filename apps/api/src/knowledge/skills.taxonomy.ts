@@ -1,0 +1,373 @@
+/**
+ * Compact skills taxonomy. Format: "Canonical|alias|alias".
+ * Used by the deterministic engine (works with no API key) and by the
+ * grounding verifier that double-checks LLM claims against the resume text.
+ */
+const RAW: Record<string, string[]> = {
+  Languages: [
+    'Python|py',
+    'JavaScript|js|ecmascript',
+    'TypeScript|ts',
+    'Java',
+    'C++|cpp',
+    'C#|csharp|c sharp',
+    'Go|golang',
+    'Rust',
+    'Ruby',
+    'PHP',
+    'Kotlin',
+    'Swift',
+    'Scala',
+    'R',
+    'MATLAB',
+    'Perl',
+    'Dart',
+    'Elixir',
+    'Haskell',
+    'Lua',
+    'Bash|shell scripting|shell',
+    'PowerShell',
+    'SQL',
+    'Solidity',
+    'Objective-C',
+  ],
+  Frontend: [
+    'React|react.js|reactjs',
+    'Next.js|nextjs',
+    'Vue.js|vue|vuejs',
+    'Nuxt|nuxt.js',
+    'Angular|angularjs',
+    'Svelte|sveltekit',
+    'Redux',
+    'HTML|html5',
+    'CSS|css3',
+    'Sass|scss',
+    'Tailwind CSS|tailwind|tailwindcss',
+    'Bootstrap',
+    'Material UI|mui',
+    'Webpack',
+    'Vite',
+    'jQuery',
+    'React Native',
+    'Flutter',
+    'Three.js',
+    'D3.js|d3',
+    'Storybook',
+    'Accessibility|a11y|wcag',
+    'Responsive Design',
+    'Figma',
+  ],
+  Backend: [
+    'Node.js|nodejs|node',
+    'NestJS|nest.js',
+    'Express|express.js|expressjs',
+    'Django',
+    'Flask',
+    'FastAPI',
+    'Spring Boot|spring',
+    'ASP.NET|.net|dotnet|.net core',
+    'Ruby on Rails|rails',
+    'Laravel',
+    'GraphQL',
+    'REST APIs|rest api|restful|rest',
+    'gRPC',
+    'Microservices|microservice',
+    'WebSockets|websocket',
+    'Kafka|apache kafka',
+    'RabbitMQ',
+    'Celery',
+    'OAuth|oauth2',
+    'JWT',
+    'Prisma',
+    'Hibernate',
+  ],
+  Data: [
+    'PostgreSQL|postgres',
+    'MySQL',
+    'MongoDB|mongo',
+    'Redis',
+    'SQLite',
+    'Oracle',
+    'SQL Server|mssql',
+    'Cassandra',
+    'DynamoDB',
+    'Elasticsearch|elastic search|opensearch',
+    'Snowflake',
+    'BigQuery',
+    'Redshift',
+    'Databricks',
+    'Apache Spark|spark|pyspark',
+    'Hadoop',
+    'Airflow|apache airflow',
+    'dbt',
+    'ETL|elt',
+    'Data Warehousing|data warehouse',
+    'Pandas',
+    'NumPy',
+    'Tableau',
+    'Power BI|powerbi',
+    'Looker',
+    'Excel',
+    'Data Modeling|data modelling',
+    'Firebase',
+    'Supabase',
+  ],
+  'AI / ML': [
+    'Machine Learning|ml',
+    'Deep Learning',
+    'NLP|natural language processing',
+    'Computer Vision|cv',
+    'TensorFlow',
+    'PyTorch',
+    'Keras',
+    'scikit-learn|sklearn',
+    'XGBoost',
+    'Hugging Face|huggingface|transformers',
+    'LLM|llms|large language models',
+    'Generative AI|genai|gen ai',
+    'RAG|retrieval augmented generation',
+    'LangChain',
+    'LlamaIndex',
+    'Prompt Engineering',
+    'Vector Databases|vector db|pinecone|weaviate|pgvector',
+    'MLOps',
+    'OpenAI',
+    'Embeddings',
+    'Fine-tuning|fine tuning',
+    'Statistics',
+    'A/B Testing|ab testing',
+    'Time Series',
+    'Recommendation Systems|recommender systems',
+    'Reinforcement Learning',
+    'AI Agents|agentic',
+  ],
+  'Cloud & DevOps': [
+    'AWS|amazon web services',
+    'Azure|microsoft azure',
+    'GCP|google cloud|google cloud platform',
+    'Docker',
+    'Kubernetes|k8s',
+    'Terraform',
+    'Ansible',
+    'Helm',
+    'Jenkins',
+    'GitHub Actions',
+    'GitLab CI',
+    'CI/CD|ci cd|continuous integration',
+    'Linux|unix',
+    'Nginx',
+    'Serverless|lambda',
+    'Prometheus',
+    'Grafana',
+    'Datadog',
+    'Observability',
+    'Git|github|gitlab|bitbucket',
+    'Vercel',
+    'CloudFormation',
+    'Site Reliability|sre',
+    'Networking|tcp/ip',
+    'Infrastructure as Code|iac',
+  ],
+  'Quality & Security': [
+    'Unit Testing|unit tests',
+    'Jest',
+    'Cypress',
+    'Playwright',
+    'Selenium',
+    'PyTest',
+    'JUnit',
+    'TDD',
+    'Cybersecurity|information security|infosec',
+    'OWASP',
+    'Penetration Testing|pentesting',
+    'SIEM',
+    'IAM',
+    'Encryption',
+    'SOC 2|soc2',
+    'GDPR',
+    'ISO 27001',
+  ],
+  Practices: [
+    'Agile',
+    'Scrum',
+    'Kanban',
+    'System Design',
+    'Design Patterns',
+    'Data Structures',
+    'Algorithms',
+    'OOP|object oriented',
+    'Functional Programming',
+    'Distributed Systems',
+    'Performance Optimization',
+    'Code Review',
+    'Technical Documentation',
+    'API Design',
+    'Domain-Driven Design|ddd',
+    'Event-Driven Architecture',
+  ],
+  'Product & Business': [
+    'Product Management',
+    'Product Strategy',
+    'Roadmapping|roadmap',
+    'Stakeholder Management',
+    'Jira',
+    'Confluence',
+    'User Research',
+    'UX Design|ux',
+    'UI Design|ui',
+    'Wireframing',
+    'Prototyping',
+    'SEO',
+    'Digital Marketing',
+    'Google Analytics',
+    'CRM',
+    'Salesforce',
+    'SAP',
+    'Financial Modeling',
+    'Accounting',
+    'Budgeting',
+    'Forecasting',
+    'Business Analysis',
+    'Project Management|pmp',
+    'Six Sigma',
+    'Lean',
+    'KPIs|okrs',
+    'Go-to-Market|gtm',
+    'Customer Success',
+    'Sales',
+    'Negotiation',
+    'Risk Management',
+    'Compliance',
+    'Supply Chain',
+    'Operations Management',
+  ],
+  'Soft Skills': [
+    'Leadership',
+    'Communication',
+    'Mentoring|mentorship',
+    'Teamwork|collaboration',
+    'Problem Solving',
+    'Ownership',
+    'Cross-functional|cross functional',
+    'Presentation|public speaking',
+    'Critical Thinking',
+    'Time Management',
+  ],
+};
+
+export interface SkillEntry {
+  canonical: string;
+  category: string;
+  aliases: string[];
+  /** matched against lower-cased text */
+  loose: RegExp | null;
+  /** matched against original text (ambiguous words such as "Go", "Rust", "R") */
+  strict: RegExp | null;
+}
+
+/** Aliases that are ordinary English words or tiny acronyms: require proper casing. */
+const AMBIGUOUS = new Set([
+  'go',
+  'r',
+  'rust',
+  'swift',
+  'spring',
+  'lean',
+  'sales',
+  'excel',
+  'express',
+  'node',
+  'shell',
+  'rest',
+  'ml',
+  'cv',
+  'ui',
+  'ux',
+  'ts',
+  'lambda',
+  'spark',
+  'ruby',
+  'dart',
+  'lua',
+  'oracle',
+  'looker',
+  'elixir',
+  'scala',
+  'helm',
+  'kanban',
+  'communication',
+  'leadership',
+  'ownership',
+  'presentation',
+  'roadmap',
+  'teamwork',
+  'collaboration',
+  'forecasting',
+  'budgeting',
+  'compliance',
+  'accounting',
+  'operations management',
+]);
+const SOFT_WORDS = new Set([
+  'communication',
+  'leadership',
+  'ownership',
+  'presentation',
+  'roadmap',
+  'teamwork',
+  'collaboration',
+  'forecasting',
+  'budgeting',
+  'compliance',
+  'accounting',
+  'operations management',
+]);
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}
+
+function buildPattern(aliases: string[], flags = 'g'): RegExp | null {
+  if (!aliases.length) return null;
+  // Boundaries that respect symbols like C++, C#, .NET, Node.js
+  const body = aliases.map(escapeRegex).join('|');
+  return new RegExp(
+    `(?<![A-Za-z0-9+#.])(?:${body})(?![A-Za-z0-9+#&'-]|\\.[A-Za-z])`,
+    flags,
+  );
+}
+
+function casedForms(alias: string): string[] {
+  if (alias.length <= 3)
+    return alias.toLowerCase() === 'go' ? ['Go', 'GO'] : [alias.toUpperCase()];
+  const cap = alias.charAt(0).toUpperCase() + alias.slice(1);
+  return [...new Set([alias, cap, alias.toUpperCase()])];
+}
+
+export const SKILLS: SkillEntry[] = Object.entries(RAW).flatMap(
+  ([category, entries]) =>
+    entries.map((entry) => {
+      const [canonical, ...rest] = entry.split('|');
+      const aliases = [canonical, ...rest];
+      // Soft-skill words are common enough that any casing is fine; other ambiguous words need casing.
+      const strictAliases = aliases.filter(
+        (a) =>
+          AMBIGUOUS.has(a.toLowerCase()) && !SOFT_WORDS.has(a.toLowerCase()),
+      );
+      const looseAliases = aliases
+        .filter((a) => !strictAliases.includes(a))
+        .map((a) => a.toLowerCase());
+      return {
+        canonical,
+        category,
+        aliases,
+        loose: buildPattern(looseAliases),
+        strict: buildPattern(strictAliases.flatMap(casedForms)),
+      };
+    }),
+);
+
+export const SKILL_INDEX = new Map<string, SkillEntry>();
+for (const s of SKILLS) {
+  for (const a of s.aliases) SKILL_INDEX.set(a.toLowerCase(), s);
+}

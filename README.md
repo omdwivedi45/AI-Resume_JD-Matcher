@@ -1,28 +1,50 @@
-# AI Resume / JD Matching Assistant
+# Resume ↔ JD Matcher
+
+Scores a resume against a job description with six cooperating agents, **verifies every AI claim against the resume text**, and returns an explainable report: score breakdown, requirement-by-requirement evidence, ATS readiness, a simulated hiring committee and a coaching plan.
+
+```
+apps/api   NestJS API  (REST + Server-Sent Events)
+apps/web   Next.js UI  (live agent progress, results dashboard)
+legacy/    original Python/Streamlit prototype (kept for reference)
+```
 
 ## Run it
+
 ```bash
-python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env              # then paste your ANTHROPIC_API_KEY
-streamlit run app.py
+cp .env.example .env            # add GEMINI_API_KEY (optional, see below)
+cd apps/api && npm install && npm run start:dev      # http://localhost:4000/api  (docs: /api/docs)
+cd apps/web && npm install && npm run dev            # http://localhost:3000
 ```
-First run downloads the MiniLM model (~90 MB). After that it's cached.
 
-## File map
-| File | Job |
+**No API key?** It still works: a deterministic engine (skills taxonomy, TF-IDF similarity, rule-based ATS/committee/coach) produces a full report. With a key, Gemini upgrades profiling, semantic similarity (embeddings), the committee and the coach. If a model is overloaded the next one in `GEMINI_MODEL` → `GEMINI_FALLBACK_MODELS` is tried; if all fail that agent falls back to the deterministic engine and the UI says so (`engine: gemini | hybrid | heuristic`).
+
+## Pipeline
+
+`intake → profiler → matcher → ats → committee ∥ coach`
+
+| Agent | Job |
 |---|---|
-| `pdf_utils.py` | Validate PDF (size, magic bytes, encrypted), extract + clean text, detect scanned PDFs |
-| `matcher.py` | Chunk text -> embed -> average -> cosine similarity -> 0-100 |
-| `llm.py` | Prompt, Anthropic call, fence stripping, JSON validation, 1 retry, friendly errors |
-| `app.py` | Streamlit UI + wiring |
+| intake | Validate and extract PDF/DOCX/TXT (magic bytes, size, encryption, scanned-PDF detection) |
+| profiler | Candidate + job profile and must/nice requirements with evidence quotes |
+| matcher | Embedding (or TF-IDF) similarity + skills, must-have, experience → weighted 0-100 score |
+| ats | 9 parse/format/keyword checks and JD keyword coverage |
+| committee | Recruiter, Hiring Manager, Tech Lead votes; the **decision is computed in code** from the votes |
+| coach | Gaps, bullet rewrites, tailored summary, week-by-week roadmap |
 
-## Interview talking points
-- **Why chunk + average?** MiniLM reads only ~256 tokens; a resume is longer, so we embed 200-word chunks and average the vectors.
-- **Why cosine similarity?** It compares direction of vectors (meaning), not length. Ranges 0-1 for these embeddings in practice.
-- **Score caveat:** MiniLM scores for resume-vs-JD usually land 30-75%. Treat it as a *relative* signal, not an absolute truth. That is why the LLM adds skill-level detail.
-- **Why validate LLM output?** LLMs sometimes add code fences or drop keys. We never trust raw output: strip, parse, check keys/types, retry once.
-- **Why `st.cache_resource`?** Streamlit reruns the script on every interaction; caching stops the model reloading each time.
-- **Anti-hallucination:** system prompt forbids invented skills; low temperature (0.2).
-- **Known limits:** scanned PDFs need OCR (not included); score ignores years of experience.
+### Trust and safety design
+- **Grounding verifier**: an LLM claim that a skill is present is rejected unless the resume actually mentions it; rewrites must quote real resume lines. Corrections are shown in the UI.
+- **Prompt-injection hardening**: documents are delimited as data, the system prompts forbid following embedded instructions, and the verifier makes injected claims ineffective.
+- Uploads are validated, kept in memory only, never stored; helmet, CORS allow-list and rate limiting are on.
+
+## API
+
+`POST /api/analyze` and `POST /api/analyze/stream` (SSE). Send `multipart/form-data` with `resume`/`job` files and/or `resumeText`/`jobText` fields, or JSON with the text fields. `GET /api/health`. Shared types live in `apps/api/src/common/types.ts`; run `npm run sync-types` in `apps/web` after changing them.
+
+## Test
+
+```bash
+cd apps/api && npm test && npm run build
+cd apps/web && npm run lint && npm run build
+```
+
+Scores are guidance, not a hiring decision.
